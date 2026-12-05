@@ -36,15 +36,18 @@ object Graphs:
       helper(start)
 
   object bfs:
-    def traverse[A](start: A)(nf: A => Iterable[A]): Map[A, Int] =
+    // all nodes reachable from start within maxDepth steps, with their distances
+    def traverse[A](start: A, maxDepth: Int = Int.MaxValue)(nf: A => Iterable[A]): Map[A, Int] =
       @tailrec
-      def helper(seen: Map[A, Int], unseen: Map[A, Int]): Map[A, Int] =
-        val neighbors = for (node, cost) <- unseen; newNode <- nf(node) yield newNode -> (cost + 1)
-        val seen2     = seen ++ unseen
-        val unseen2   = neighbors.filterNot(n => seen.contains(n._1))
-        if unseen2.isEmpty then seen2 else helper(seen2, unseen2)
+      def helper(seen: Map[A, Int], unseen: Map[A, Int], depth: Int): Map[A, Int] =
+        val seen2 = seen ++ unseen
+        if depth == maxDepth then seen2
+        else
+          val neighbors = for (node, cost) <- unseen; newNode <- nf(node) yield newNode -> (cost + 1)
+          val unseen2   = neighbors.filterNot(n => seen2.contains(n._1))
+          if unseen2.isEmpty then seen2 else helper(seen2, unseen2, depth + 1)
 
-      helper(Map.empty, Map(start -> 0))
+      helper(Map.empty, Map(start -> 0), 0)
 
     def search[A](start: A)(nf: A => Iterable[A])(ef: A => Boolean): Option[(Int, List[A])] =
       @tailrec
