@@ -1,0 +1,47 @@
+package assignments
+
+import lib.Graphs.bfs
+import lib.Input
+import lib.Points.Point
+
+object Day06:
+
+  type Wiring = Map[Int, List[Int]]
+
+  def parseWiring(lines: List[String]): Wiring =
+    val wires = lines.flatMap { case s"$light-$others" => others.split(",").map(light.toInt -> _.toInt) }
+    (wires ++ wires.map(_.swap)).distinct.groupMap(_._1)(_._2)
+
+  // Grid coordinates from the distances to two neighboring corners at (0,0) and (side,0)
+  def layout(wiring: Wiring): Map[Int, Point] =
+    val corners    = wiring.keys.filter(wiring(_).size == 2)
+    val origin     = corners.head
+    val fromOrigin = bfs.traverse(origin)(wiring)
+    val next       = corners.filter(_ != origin).minBy(fromOrigin)
+    val fromNext   = bfs.traverse(next)(wiring)
+    val side       = fromOrigin(next)
+    wiring.keys.map { light =>
+      val x = (fromOrigin(light) - fromNext(light) + side) / 2
+      light -> Point(x, fromOrigin(light) - x)
+    }.toMap
+
+  val grid: Map[Int, Point] = layout(parseWiring(Input("day06.txt").asList))
+  val side: Int             = grid.values.map(_.x).max
+
+  val orientations: List[Point => Point] =
+    for
+      flip <- List[Point => Point](identity, p => Point(-p.x, p.y))
+      deg  <- List(0, 90, 180, 270)
+    yield p => flip(p).rotate(deg)
+
+  def partOne(): Int =
+    grid.collectFirst { case (light, p) if p == Point(side / 2, side / 2) => light }.get
+
+  // Orient the grid around light 1 so that lights 1, 2 and 3 land on their anchors
+  def partTwo(): String =
+    val anchors = Map(1 -> Point(47, 30), 2 -> Point(29, 59), 3 -> Point(56, 35))
+    val place = orientations
+      .map(orient => (light: Int) => anchors(1) + orient(grid(light) - grid(1)))
+      .find(place => anchors.forall((light, p) => place(light) == p))
+      .get
+    place(2026).mkString
