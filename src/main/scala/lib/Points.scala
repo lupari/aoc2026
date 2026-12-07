@@ -33,7 +33,7 @@ object Points:
         case 270 => Point(y, -x)
         case _   => this
     def manhattan(p: Point = Point.zero): Int = (p.x - x).abs + (p.y - y).abs
-    def dist(p: Point): Int = (x - p.x).abs max (y - p.y).abs
+    infix def dist(p: Point): Int             = (x - p.x).abs max (y - p.y).abs
     def directionTo(other: Point): Option[Char] =
       other match
         case Point(x2, y2) if x2 == x && y2 < y => Some('N')
@@ -96,10 +96,9 @@ object Points:
         x <- (min.x to max.x).iterator
         y <- (min.y to max.y).iterator
       yield Point(x, y)
-    
+
     def contains(p: Point, strict: Boolean = false): Boolean =
       if strict then
         min.x < p.x && p.x < max.x && min.y < p.y && p.y < max.y
       else
         min.x <= p.x && p.x <= max.x && min.y <= p.y && p.y <= max.y
-
