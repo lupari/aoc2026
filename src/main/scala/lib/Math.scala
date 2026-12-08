@@ -22,3 +22,6 @@ object Math:
   @tailrec
   def gcd(a: Long, b: Long): Long = if (b == 0) a.abs else gcd(b, a % b)
   def lcm(a: Long, b: Long): Long = a / gcd(a, b) * b
+
+  // Largest t with t(t+1)/2 <= m (exact while 8m+1 fits a Double's integer range, ~10^15)
+  def triangularRoot(m: Long): Long = (math.sqrt(8.0 * m + 1).toLong - 1) / 2
