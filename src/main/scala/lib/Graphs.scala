@@ -165,7 +165,7 @@ object Graphs:
         def helper(visited: Set[A], open: Queue[A]): Set[A] =
           open.dequeueOption match
             case Some((current, open)) =>
-              val neighbors  = nf(current).filter(ff).toSet -- visited
+              val neighbors  = nf(current).filter(ff).toSet.filterNot(visited)
               val newVisited = visited ++ neighbors
               val newOpen    = open.enqueueAll(neighbors)
               helper(newVisited, newOpen)

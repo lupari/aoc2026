@@ -5,6 +5,7 @@ object Points:
   case class Point(x: Int, y: Int):
     def +(p: Point): Point           = Point(x + p.x, y + p.y)
     def -(p: Point): Point           = Point(x - p.x, y - p.y)
+    def unary_- : Point              = Point(-x, -y)
     def *(n: Int): Point             = Point(x * n, y * n)
     def <=(p: Point): Boolean        = x <= p.x && y <= p.y
     def >=(p: Point): Boolean        = x >= p.x && y >= p.y
@@ -61,16 +62,19 @@ object Points:
       dx * dx + dy * dy + dz * dz
 
   object Point:
-    val zero: Point               = Point(0, 0)
-    val neighbors: List[Point]    = List(Point(1, 0), Point(-1, 0), Point(0, 1), Point(0, -1))
+    val zero: Point = Point(0, 0)
+
+    // y grows downwards
+    val north: Point = Point(0, -1)
+    val east: Point  = Point(1, 0)
+    val south: Point = Point(0, 1)
+    val west: Point  = Point(-1, 0)
+
+    val neighbors: List[Point]    = List(east, west, south, north)
     val corners: List[Point]      = List(Point(1, 1), Point(-1, 1), Point(1, -1), Point(-1, -1))
     val surroundings: List[Point] = neighbors ++ corners
     val directions: Map[Char, Point] =
-      val east  = "E>R".map(_ -> Point(1, 0))
-      val west  = "W<L".map(_ -> Point(-1, 0))
-      val north = "N^U".map(_ -> Point(0, -1))
-      val south = "SvD".map(_ -> Point(0, 1))
-      (east ++ west ++ north ++ south).toMap
+      ("E>R".map(_ -> east) ++ "W<L".map(_ -> west) ++ "N^U".map(_ -> north) ++ "SvD".map(_ -> south)).toMap
 
   case class Dir(p: Point, dir: Char):
     def forward(n: Int = 1): Dir = dir match
