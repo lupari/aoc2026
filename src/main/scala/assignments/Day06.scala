@@ -9,7 +9,9 @@ object Day06:
   type Wiring = Map[Int, List[Int]]
 
   def parseWiring(lines: List[String]): Wiring =
-    val wires = lines.flatMap { case s"$light-$others" => others.split(",").map(light.toInt -> _.toInt) }
+    val wires = lines.flatMap { case s"$light-$others" =>
+      others.split(",").map(light.toInt -> _.toInt)
+    }
     (wires ++ wires.map(_.swap)).distinct.groupMap(_._1)(_._2)
 
   // Grid coordinates from the distances to two neighboring corners at (0,0) and (side,0)

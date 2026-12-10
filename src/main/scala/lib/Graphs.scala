@@ -43,8 +43,9 @@ object Graphs:
         val seen2 = seen ++ unseen
         if depth == maxDepth then seen2
         else
-          val neighbors = for (node, cost) <- unseen; newNode <- nf(node) yield newNode -> (cost + 1)
-          val unseen2   = neighbors.filterNot(n => seen2.contains(n._1))
+          val neighbors =
+            for (node, cost) <- unseen; newNode <- nf(node) yield newNode -> (cost + 1)
+          val unseen2 = neighbors.filterNot(n => seen2.contains(n._1))
           if unseen2.isEmpty then seen2 else helper(seen2, unseen2, depth + 1)
 
       helper(Map.empty, Map(start -> 0), 0)
@@ -55,31 +56,33 @@ object Graphs:
           unseen: Iterable[A],
           cost: Map[A, Int],
           predecessors: Map[A, A]
-      ): Option[(Int, List[A])] = unseen match
-        case h :: t if ef(h) =>
-          // Reconstruct the path by backtracking from the end node
-          @tailrec
-          def buildPath(node: A, acc: List[A]): List[A] =
-            predecessors.get(node) match
-              case Some(prev) => buildPath(prev, prev :: acc)
-              case None       => acc
-          val path = buildPath(h, List(h))
-          Some(cost(h), path)
-        case h :: t =>
-          val neighbors = nf(h).filterNot(cost.contains)
-          helper(
-            t ++ neighbors,
-            cost ++ neighbors.map(n => n -> (cost(h) + 1)),
-            predecessors ++ neighbors.map(n => n -> h)
-          )
-        case _ => None
+      ): Option[(Int, List[A])] =
+        unseen match
+          case h :: t if ef(h) =>
+            // Reconstruct the path by backtracking from the end node
+            @tailrec
+            def buildPath(node: A, acc: List[A]): List[A] =
+              predecessors.get(node) match
+                case Some(prev) => buildPath(prev, prev :: acc)
+                case None       => acc
+            val path = buildPath(h, List(h))
+            Some(cost(h), path)
+          case h :: t =>
+            val neighbors = nf(h).filterNot(cost.contains)
+            helper(
+              t ++ neighbors,
+              cost ++ neighbors.map(n => n -> (cost(h) + 1)),
+              predecessors ++ neighbors.map(n => n -> h)
+            )
+          case _ => None
 
       helper(List(start), Map(start -> 0), Map.empty)
 
   object aStar:
     def apply[A](start: A, goal: A)(nf: A => Set[(A, Int)])(hf: A => Long): Option[Long] =
       case class Node(point: A, cost: Long, estimatedTotalCost: Long)
-      val priorityQueue = mutable.PriorityQueue.empty[Node](using Ordering.by(-_.estimatedTotalCost))
+      val priorityQueue =
+        mutable.PriorityQueue.empty[Node](using Ordering.by(-_.estimatedTotalCost))
       priorityQueue.enqueue(Node(start, 0, hf(start)))
 
       val visited   = collection.mutable.Set.empty[A]

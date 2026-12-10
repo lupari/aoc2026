@@ -10,14 +10,15 @@ object Parsers:
     case class Value(v: Int)                         extends Node
     case class Tree(op: Op, left: Node, right: Node) extends Node
 
-    def eval(node: Node): Long = node match
-      case Tree(op, l, r) =>
-        op match
-          case '+' => eval(l) + eval(r)
-          case '-' => eval(l) - eval(r)
-          case '*' => eval(l) * eval(r)
-          case '/' => eval(l) / eval(r)
-      case Value(op) => op.toLong
+    def eval(node: Node): Long =
+      node match
+        case Tree(op, l, r) =>
+          op match
+            case '+' => eval(l) + eval(r)
+            case '-' => eval(l) - eval(r)
+            case '*' => eval(l) * eval(r)
+            case '/' => eval(l) / eval(r)
+        case Value(op) => op.toLong
 
     def parse(expr: String)(precedence: (Op, Op) => Boolean): Node =
 
@@ -52,11 +53,12 @@ object Parsers:
             case n if n.isDigit => helper(t, n.asDigit.toLong +: stack)
             case _ =>
               val (right, left) = (stack.head, stack.tail.head)
-              val v = h match
-                case '+' => left + right
-                case '-' => left - right
-                case '*' => left * right
-                case '/' => left / right
+              val v =
+                h match
+                  case '+' => left + right
+                  case '-' => left - right
+                  case '*' => left * right
+                  case '/' => left / right
               helper(t, v +: stack.drop(2))
 
       helper(expr, Nil)

@@ -74,7 +74,9 @@ object Points:
     val corners: List[Point]      = List(Point(1, 1), Point(-1, 1), Point(1, -1), Point(-1, -1))
     val surroundings: List[Point] = neighbors ++ corners
     val directions: Map[Char, Point] =
-      ("E>R".map(_ -> east) ++ "W<L".map(_ -> west) ++ "N^U".map(_ -> north) ++ "SvD".map(_ -> south)).toMap
+      ("E>R".map(_ -> east) ++ "W<L".map(_ -> west) ++ "N^U".map(_ -> north) ++ "SvD".map(
+        _ -> south
+      )).toMap
 
   case class Dir(p: Point, dir: Char):
     def forward(n: Int = 1): Dir = dir match
