@@ -7,7 +7,7 @@ object Day10:
 
   type Region = Grid[Char]
   val regions: List[Region] =
-    Input("day10.txt").asString.trim.split("\n\n").toList.map(_.toGrid)
+    Input("day10.txt").asString.split("\n\n").toList.map(_.toGrid)
 
   case class Robot(start: Point, shelter: Point, shelterDistance: Map[Point, Int]):
     def canEnter(p: Point): Boolean = shelterDistance.contains(p)
