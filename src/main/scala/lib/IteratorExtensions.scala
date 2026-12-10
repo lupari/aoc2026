@@ -1,7 +1,5 @@
 package lib
 
-import lib.Points.Point
-
 object IteratorExtensions:
 
   extension [A](xs: Iterable[A])

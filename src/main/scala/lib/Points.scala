@@ -70,7 +70,7 @@ object Points:
     val south: Point = Point(0, 1)
     val west: Point  = Point(-1, 0)
 
-    val neighbors: List[Point]    = List(east, west, south, north)
+    val neighbors: List[Point]    = List(north, east, south, west)
     val corners: List[Point]      = List(Point(1, 1), Point(-1, 1), Point(1, -1), Point(-1, -1))
     val surroundings: List[Point] = neighbors ++ corners
     val directions: Map[Char, Point] =

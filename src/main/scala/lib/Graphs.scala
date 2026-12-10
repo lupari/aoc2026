@@ -1,21 +1,19 @@
 package lib
 
 import scala.annotation.tailrec
-import scala.collection.immutable.Queue
-import scala.collection.mutable
-import scala.collection.mutable.PriorityQueue
+import scala.collection.immutable.{Queue, SortedMap}
 
 object Graphs:
   object dfs:
     // provides all nodes accessible from start, does not keep track of paths
     def apply[A](start: A)(nf: A => Iterable[A]): Iterable[A] =
-      def helper(s: A, seen: Set[A]): Set[A] =
-        if seen.contains(s) then seen
-        else
-          val neighbors = nf(s).filterNot(seen.contains)
-          neighbors.foldLeft(seen + s)((b, a) => helper(a, b))
+      @tailrec
+      def helper(stack: List[A], seen: Set[A]): Set[A] = stack match
+        case h :: t if seen.contains(h) => helper(t, seen)
+        case h :: t                     => helper(nf(h).filterNot(seen).toList ++ t, seen + h)
+        case Nil                        => seen
 
-      helper(start, Set.empty)
+      helper(List(start), Set.empty)
 
     // provides all accessible paths to an end node from start
     def search[A](start: A)(next: A => Seq[A])(goal: A => Boolean): Seq[Seq[A]] =
@@ -38,6 +36,13 @@ object Graphs:
   object bfs:
     // all nodes reachable from start within maxDepth steps, with their distances
     def traverse[A](start: A, maxDepth: Int = Int.MaxValue)(nf: A => Iterable[A]): Map[A, Int] =
+      traverseFrom(List(start), maxDepth)(nf)
+
+    // all nodes reachable from any of the starts within maxDepth steps, with their distances
+    // to the nearest start
+    def traverseFrom[A](starts: Iterable[A], maxDepth: Int = Int.MaxValue)(
+        nf: A => Iterable[A]
+    ): Map[A, Int] =
       @tailrec
       def helper(seen: Map[A, Int], unseen: Map[A, Int], depth: Int): Map[A, Int] =
         val seen2 = seen ++ unseen
@@ -48,117 +53,105 @@ object Graphs:
           val unseen2 = neighbors.filterNot(n => seen2.contains(n._1))
           if unseen2.isEmpty then seen2 else helper(seen2, unseen2, depth + 1)
 
-      helper(Map.empty, Map(start -> 0), 0)
+      helper(Map.empty, starts.map(_ -> 0).toMap, 0)
 
     def search[A](start: A)(nf: A => Iterable[A])(ef: A => Boolean): Option[(Int, List[A])] =
+      // Reconstruct the path by backtracking from the end node
+      @tailrec
+      def buildPath(node: A, predecessors: Map[A, A], acc: List[A]): List[A] =
+        predecessors.get(node) match
+          case Some(prev) => buildPath(prev, predecessors, prev :: acc)
+          case None       => acc
+
       @tailrec
       def helper(
-          unseen: Iterable[A],
+          unseen: Queue[A],
           cost: Map[A, Int],
           predecessors: Map[A, A]
       ): Option[(Int, List[A])] =
-        unseen match
-          case h :: t if ef(h) =>
-            // Reconstruct the path by backtracking from the end node
-            @tailrec
-            def buildPath(node: A, acc: List[A]): List[A] =
-              predecessors.get(node) match
-                case Some(prev) => buildPath(prev, prev :: acc)
-                case None       => acc
-            val path = buildPath(h, List(h))
-            Some(cost(h), path)
-          case h :: t =>
-            val neighbors = nf(h).filterNot(cost.contains)
+        unseen.dequeueOption match
+          case Some((h, _)) if ef(h) => Some(cost(h), buildPath(h, predecessors, List(h)))
+          case Some((h, rest)) =>
+            val neighbors = nf(h).filterNot(cost.contains).toList.distinct
             helper(
-              t ++ neighbors,
+              rest.enqueueAll(neighbors),
               cost ++ neighbors.map(n => n -> (cost(h) + 1)),
               predecessors ++ neighbors.map(n => n -> h)
             )
-          case _ => None
+          case None => None
 
-      helper(List(start), Map(start -> 0), Map.empty)
+      helper(Queue(start), Map(start -> 0), Map.empty)
+
+  // What a best-first search found: the cheapest known cost to each node, how it was reached,
+  // and the first node that satisfied the goal (if any)
+  case class Explored[A](cost: Map[A, Long], predecessors: Map[A, A], found: Option[(A, Long)]):
+    // Reconstruct the path by backtracking from the end node
+    def pathTo(node: A): List[A] =
+      @tailrec
+      def helper(n: A, acc: List[A]): List[A] =
+        predecessors.get(n) match
+          case Some(prev) => helper(prev, prev :: acc)
+          case None       => acc
+      helper(node, List(node))
+
+  // Shared by aStar and dijkstra: always expand the open node with the lowest cost + estimate.
+  // The open set maps each priority to the nodes waiting at it. A node may be queued several
+  // times; stale copies are skipped once the node is closed.
+  def bestFirst[A](start: A)(nf: A => Set[(A, Int)])(hf: A => Long)(ef: A => Boolean): Explored[A] =
+    @tailrec
+    def helper(
+        open: SortedMap[Long, List[(A, Long)]],
+        cost: Map[A, Long],
+        predecessors: Map[A, A],
+        closed: Set[A]
+    ): Explored[A] =
+      open.headOption match
+        case None => Explored(cost, predecessors, None)
+        case Some((priority, bucket)) =>
+          bucket match
+            case Nil => helper(open - priority, cost, predecessors, closed)
+            case (node, c) :: rest =>
+              val popped = if rest.isEmpty then open - priority else open.updated(priority, rest)
+              if closed(node) then helper(popped, cost, predecessors, closed)
+              else if ef(node) then Explored(cost, predecessors, Some(node -> c))
+              else
+                val better = nf(node).toList.collect {
+                  case (n, w) if c + w < cost.getOrElse(n, Long.MaxValue) => n -> (c + w)
+                }
+                val pushed = better.foldLeft(popped) { case (q, (n, nc)) =>
+                  val p = nc + hf(n)
+                  q.updated(p, (n, nc) :: q.getOrElse(p, Nil))
+                }
+                helper(
+                  pushed,
+                  cost ++ better,
+                  predecessors ++ better.map((n, _) => n -> node),
+                  closed + node
+                )
+
+    helper(SortedMap(hf(start) -> List(start -> 0L)), Map(start -> 0L), Map.empty, Set.empty)
 
   object aStar:
     def apply[A](start: A, goal: A)(nf: A => Set[(A, Int)])(hf: A => Long): Option[Long] =
-      case class Node(point: A, cost: Long, estimatedTotalCost: Long)
-      val priorityQueue =
-        mutable.PriorityQueue.empty[Node](using Ordering.by(-_.estimatedTotalCost))
-      priorityQueue.enqueue(Node(start, 0, hf(start)))
+      apply(start)(nf)(hf)(_ == goal)
 
-      val visited   = collection.mutable.Set.empty[A]
-      val bestCosts = mutable.Map[A, Long](start -> 0)
+    // for when the goal is a condition rather than a single known state
+    def apply[A](start: A)(nf: A => Set[(A, Int)])(hf: A => Long)(ef: A => Boolean): Option[Long] =
+      bestFirst(start)(nf)(hf)(ef).found.map((_, cost) => cost)
 
-      while priorityQueue.nonEmpty do
-        val current = priorityQueue.dequeue()
-        if !visited.contains(current.point) then
-          visited.add(current.point)
-          if current.point == goal then return Some(current.cost)
-          nf(current.point).foreach { case (neighbor, moveCost) =>
-            val newCost = current.cost + moveCost
-            if newCost < bestCosts.getOrElse(neighbor, Long.MaxValue) then
-              bestCosts(neighbor) = newCost
-              val estimatedTotalCost = newCost + hf(neighbor)
-              priorityQueue.enqueue(Node(neighbor, newCost, estimatedTotalCost))
-          }
-      None
-
+  // Dijkstra is best-first search without an estimate
   object dijkstra:
     def apply[A](start: A)(nf: A => Set[(A, Int)])(
         ef: A => Boolean
     ): (Map[A, Int], Option[(A, Int)]) =
-      val distances = mutable.Map[A, Int](start -> 0)
-      val unseen    = mutable.PriorityQueue((0, start))(using Ordering.by(-_._1))
-      val visited   = mutable.Set.empty[A]
-      while unseen.nonEmpty do
-        val (currentDist, currentNode) = unseen.dequeue()
-        if !visited.contains(currentNode) then
-          visited.add(currentNode)
-          if ef(currentNode) then return (distances.toMap, Some(currentNode -> currentDist))
-          for (neighbor, weight) <- nf(currentNode) do
-            val newDist = currentDist + weight
-            if newDist < distances.getOrElse(neighbor, Int.MaxValue) then
-              distances(neighbor) = newDist
-              unseen.enqueue((newDist, neighbor))
-
-      (distances.toMap, None)
+      val explored = bestFirst(start)(nf)(_ => 0L)(ef)
+      (explored.cost.view.mapValues(_.toInt).toMap, explored.found.map((n, c) => n -> c.toInt))
 
     def search[A](start: A)(nf: A => Set[(A, Int)])(
         ef: A => Boolean
     ): Option[(Int, List[A])] =
-      val distances    = mutable.Map[A, Int](start -> 0)
-      val predecessors = mutable.Map.empty[A, A]
-      val unseen       = mutable.PriorityQueue((0, start))(using Ordering.by(-_._1))
-      val visited      = mutable.Set.empty[A]
-
-      // Reconstruct the path by backtracking from the end node
-      @tailrec
-      def buildPath(node: A, acc: List[A]): List[A] =
-        predecessors.get(node) match
-          case Some(prev) => buildPath(prev, prev :: acc)
-          case None       => acc
-
-      @tailrec
-      def helper(): Option[(Int, List[A])] =
-        if unseen.isEmpty then None
-        else
-          val (currentDist, currentNode) = unseen.dequeue()
-          if visited.contains(currentNode) then helper()
-          else
-            visited.add(currentNode)
-            if ef(currentNode) then
-              val path = buildPath(currentNode, List(currentNode))
-              Some(currentDist, path)
-            else
-              nf(currentNode).foreach { case (neighbor, weight) =>
-                val newDist = currentDist + weight
-                if newDist < distances.getOrElse(neighbor, Int.MaxValue) then
-                  distances(neighbor) = newDist
-                  predecessors(neighbor) = currentNode
-                  unseen.enqueue((newDist, neighbor))
-              }
-              helper()
-
-      helper()
+      val explored = bestFirst(start)(nf)(_ => 0L)(ef)
+      explored.found.map((n, c) => (c.toInt, explored.pathTo(n)))
 
   object floodfill:
     def apply[A](start: A, nf: A => Iterable[A])(ff: A => Boolean): Set[A] =
@@ -207,16 +200,13 @@ object Graphs:
           // Select a pivot (to minimize branching)
           val pivot = selectPivot(P, X)
 
-          // Iterate over the set of potential candidates P \ {pivot's neighbors}
-          val newP = P -- adjacency.getOrElse(pivot, Set.empty)
-          newP.foldLeft(cliques) { (cliquesAcc, v) =>
-            // Recurse with updated sets
-            val newR = R + v
-            val newP = P.intersect(adjacency(v))
-            val newX = X.intersect(adjacency(v))
-
-            // Recurse with the updated sets and add new cliques
-            helper(newR, newP, newX, cliquesAcc) ++ cliquesAcc
+          // Try each candidate in P \ {pivot's neighbors}. Once tried, a vertex moves
+          // from P to X so later branches don't rediscover the same cliques
+          val candidates = P -- adjacency.getOrElse(pivot, Set.empty)
+          val (_, _, found) = candidates.foldLeft((P, X, cliques)) { case ((p, x, acc), v) =>
+            val near = adjacency.getOrElse(v, Set.empty)
+            (p - v, x + v, helper(R + v, p.intersect(near), x.intersect(near), acc))
           }
+          found
 
       helper(Set(), adjacency.keySet, Set(), Set())

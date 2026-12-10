@@ -15,7 +15,7 @@ object GridExtensions:
     def canvas(default: A)(cf: A => A)(using classTag: ClassTag[A]): Array[Array[A]] =
       val (x, y) = (grid.keys.maxBy(_.x).x, grid.keys.maxBy(_.y).y)
       val canvas = Array.tabulate(y + 1, x + 1)((_, _) => default)
-      for (point, value) <- grid yield canvas(point.y)(point.x) = cf(value)
+      for (point, value) <- grid do canvas(point.y)(point.x) = cf(value)
       canvas
 
     def printGrid(default: A, cf: A => A = identity)(using classTag: ClassTag[A]): Unit =
