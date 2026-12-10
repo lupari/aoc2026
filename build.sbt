@@ -1,4 +1,4 @@
-name := "aoc2025"
+name := "aoc2026"
 
 version := "0.1"
 
