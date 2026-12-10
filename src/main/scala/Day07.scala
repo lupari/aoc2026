@@ -1,5 +1,3 @@
-package assignments
-
 import lib.Input
 import lib.LinearSystem.{Equation, solve}
 import lib.Points.Point

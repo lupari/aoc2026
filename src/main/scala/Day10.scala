@@ -1,5 +1,3 @@
-package assignments
-
 import lib.Graphs.{aStar, bfs}
 import lib.GridExtensions.*
 import lib.Input

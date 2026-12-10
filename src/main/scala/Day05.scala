@@ -1,5 +1,3 @@
-package assignments
-
 import lib.Graphs.bfs
 import lib.Input
 

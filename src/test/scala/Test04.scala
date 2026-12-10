@@ -1,5 +1,4 @@
 import org.scalatest.*
-import assignments.Day04
 
 class Test04 extends flatspec.AnyFlatSpec with matchers.should.Matchers:
 

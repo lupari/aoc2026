@@ -1,5 +1,3 @@
-package assignments
-
 import lib.Graphs.floodfill
 import lib.GridExtensions.Grid
 import lib.Input

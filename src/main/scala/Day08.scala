@@ -1,5 +1,3 @@
-package assignments
-
 import lib.Input
 import scala.annotation.tailrec
 

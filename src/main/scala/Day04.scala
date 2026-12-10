@@ -1,5 +1,3 @@
-package assignments
-
 import lib.Input
 
 object Day04:

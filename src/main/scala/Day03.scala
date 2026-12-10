@@ -1,5 +1,3 @@
-package assignments
-
 import lib.GridExtensions.Grid
 import lib.Input
 import lib.Points.Point
