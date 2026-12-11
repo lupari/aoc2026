@@ -1,4 +1,4 @@
-import lib.GridExtensions.*
+import aoclib.GridExtensions.*
 import org.scalatest.*
 
 class Test03 extends flatspec.AnyFlatSpec with matchers.should.Matchers:

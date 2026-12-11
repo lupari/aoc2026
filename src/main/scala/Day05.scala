@@ -1,5 +1,5 @@
-import lib.Graphs.bfs
-import lib.Input
+import aoclib.Graphs.bfs
+import aoclib.Input
 
 object Day05:
 

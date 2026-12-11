@@ -1,7 +1,7 @@
-import lib.Graphs.{aStar, bfs}
-import lib.GridExtensions.*
-import lib.Input
-import lib.Points.Point
+import aoclib.Graphs.{aStar, bfs}
+import aoclib.GridExtensions.*
+import aoclib.Input
+import aoclib.Points.Point
 
 object Day10:
 

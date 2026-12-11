@@ -1,8 +1,8 @@
-import lib.Graphs.floodfill
-import lib.GridExtensions.*
-import lib.Input
-import lib.Points.Point
-import lib.Points.Point.{east, north, south, west}
+import aoclib.Graphs.floodfill
+import aoclib.GridExtensions.*
+import aoclib.Input
+import aoclib.Points.Point
+import aoclib.Points.Point.{east, north, south, west}
 import scala.annotation.tailrec
 
 object Day09:

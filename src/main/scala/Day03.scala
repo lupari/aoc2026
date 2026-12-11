@@ -1,6 +1,6 @@
-import lib.GridExtensions.*
-import lib.Input
-import lib.Points.Point
+import aoclib.GridExtensions.*
+import aoclib.Input
+import aoclib.Points.Point
 
 object Day03:
 

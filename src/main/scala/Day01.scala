@@ -1,4 +1,4 @@
-import lib.Input
+import aoclib.Input
 
 object Day01:
 

@@ -8,7 +8,7 @@ ThisBuild / resolvers += "jitpack" at "https://jitpack.io"
 
 ThisBuild / scalacOptions += "-deprecation"
 
-libraryDependencies += "com.github.lupari" % "aoc-lib" % "1.0.1"
+libraryDependencies += "com.github.lupari" % "aoc-lib" % "2.0.0"
 
 libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.19" % "test"
 

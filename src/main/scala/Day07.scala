@@ -1,6 +1,6 @@
-import lib.Input
-import lib.LinearSystem.{Equation, solve}
-import lib.Points.Point
+import aoclib.Input
+import aoclib.LinearSystem.{Equation, solve}
+import aoclib.Points.Point
 
 object Day07:
 

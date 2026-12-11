@@ -1,6 +1,6 @@
-import lib.Graphs.bfs
-import lib.Input
-import lib.Points.Point
+import aoclib.Graphs.bfs
+import aoclib.Input
+import aoclib.Points.Point
 
 object Day06:
 

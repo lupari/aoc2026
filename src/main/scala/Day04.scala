@@ -1,4 +1,4 @@
-import lib.Input
+import aoclib.Input
 
 import scala.collection.mutable
 

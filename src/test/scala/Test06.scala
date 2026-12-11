@@ -1,4 +1,4 @@
-import lib.Points.Point
+import aoclib.Points.Point
 import org.scalatest.*
 
 class Test06 extends flatspec.AnyFlatSpec with matchers.should.Matchers:
