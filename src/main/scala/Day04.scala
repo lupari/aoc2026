@@ -20,5 +20,8 @@ object Day04:
     val chars = known(code)
     Iterator.from(1).find(fitsPeriod(chars, _)).get
 
-  def partOne(): Int = barcodes.map(minInstructions).sum
-  def partTwo(): Int = minInstructions(barcodes.mkString)
+  def separately(barcodes: List[String]): Int = barcodes.map(minInstructions).sum
+  def joined(barcodes: List[String]): Int     = minInstructions(barcodes.mkString)
+
+  def partOne(): Int = separately(barcodes)
+  def partTwo(): Int = joined(barcodes)

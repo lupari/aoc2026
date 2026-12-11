@@ -6,8 +6,9 @@ import lib.Points.Point
 object Day10:
 
   type Region = Grid[Char]
-  val regions: List[Region] =
-    Input("day10.txt").asString.split("\n\n").toList.map(_.toGrid)
+  def parse(text: String): List[Region] = text.split("\n\n").toList.map(_.toGrid)
+
+  val regions: List[Region] = parse(Input("day10.txt").asString)
 
   case class Robot(start: Point, shelter: Point, shelterDistance: Map[Point, Int]):
     def canEnter(p: Point): Boolean = shelterDistance.contains(p)
@@ -36,5 +37,8 @@ object Day10:
       Point.neighbors.map(d => move(ps, d) -> 1).toSet
     )(farthest).get
 
-  def partOne(): Long = regions.map(individually).product
-  def partTwo(): Long = regions.map(broadcast).product
+  def productOfIndividually(regions: List[Region]): Long = regions.map(individually).product
+  def productOfBroadcast(regions: List[Region]): Long    = regions.map(broadcast).product
+
+  def partOne(): Long = productOfIndividually(regions)
+  def partTwo(): Long = productOfBroadcast(regions)

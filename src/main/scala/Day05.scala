@@ -19,7 +19,13 @@ object Day05:
 
   val buttons: List[Button] = parseButtons(Input("day05.txt").asString)
 
-  def press(value: Int): List[Int] = buttons.map(_(value))
+  def press(buttons: List[Button])(value: Int): List[Int] = buttons.map(_(value))
 
-  def partOne(): Int = bfs.traverse(0, maxDepth = 3)(press).keySet.sum
-  def partTwo(): Int = bfs.traverse(0)(press(_).filter(_.toString.length <= 4)).keySet.sum
+  def withinThreePresses(buttons: List[Button]): Int =
+    bfs.traverse(0, maxDepth = 3)(press(buttons)).keySet.sum
+
+  def withinFourDigits(buttons: List[Button]): Int =
+    bfs.traverse(0)(press(buttons)(_).filter(_.toString.length <= 4)).keySet.sum
+
+  def partOne(): Int = withinThreePresses(buttons)
+  def partTwo(): Int = withinFourDigits(buttons)

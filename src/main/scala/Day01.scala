@@ -4,7 +4,7 @@ object Day01:
 
   val inventory: List[Int] = Input("day01.txt").asList.map(_.toInt)
 
-  def productOf(slice: Seq[(Int, Int)] => Seq[(Int, Int)]): Int =
+  def productOf(inventory: List[Int])(slice: Seq[(Int, Int)] => Seq[(Int, Int)]): Int =
     slice(
       inventory
         .groupMapReduce(identity)(_ => 1)(_ + _)
@@ -12,5 +12,8 @@ object Day01:
         .sortBy { case (value, count) => (count, value) }
     ).map(_._1).product
 
-  def partOne(): Int = productOf(_.takeRight(3))
-  def partTwo(): Int = productOf(_.take(3))
+  def mostCommon(inventory: List[Int]): Int  = productOf(inventory)(_.takeRight(3))
+  def leastCommon(inventory: List[Int]): Int = productOf(inventory)(_.take(3))
+
+  def partOne(): Int = mostCommon(inventory)
+  def partTwo(): Int = leastCommon(inventory)

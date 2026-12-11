@@ -1,13 +1,14 @@
-import lib.GridExtensions.Grid
+import lib.GridExtensions.*
 import lib.Input
 import lib.Points.Point
 
 object Day03:
 
-  val map: Grid[Char]   = Input("day03.txt").asGrid
-  val trees: Set[Point] = map.collect { case (p, '#') => p }.toSet
+  def parse(map: Grid[Char]): Set[Point] = map.collect { case (p, '#') => p }.toSet
 
-  def countSquares(allowed: Point => Boolean): Int =
+  val trees: Set[Point] = parse(Input("day03.txt").asGrid)
+
+  def countSquares(trees: Set[Point])(allowed: Point => Boolean): Int =
     val squares =
       for
         p <- trees.toSeq
@@ -19,5 +20,8 @@ object Day03:
       yield (p, q)
     squares.size
 
-  def partOne(): Int = countSquares(_.y == 0)
-  def partTwo(): Int = countSquares(_ => true)
+  def uprightSquares(trees: Set[Point]): Int = countSquares(trees)(_.y == 0)
+  def allSquares(trees: Set[Point]): Int     = countSquares(trees)(_ => true)
+
+  def partOne(): Int = uprightSquares(trees)
+  def partTwo(): Int = allSquares(trees)

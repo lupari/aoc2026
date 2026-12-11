@@ -33,17 +33,21 @@ object Day06:
       deg  <- List(0, 90, 180, 270)
     yield p => flip(p).rotate(deg)
 
-  def partOne(): Int =
+  def centerLight(wiring: Wiring): Int =
     val grid = layout(wiring)
     val side = grid.values.map(_.x).max
     grid.collectFirst { case (light, p) if p == Point(side / 2, side / 2) => light }.get
 
+  def partOne(): Int = centerLight(wiring)
+
   // Orient the grid around light 1 so that lights 1, 2 and 3 land on their anchors
-  def partTwo(): String =
-    val grid    = layout(wiring)
-    val anchors = Map(1 -> Point(47, 30), 2 -> Point(29, 59), 3 -> Point(56, 35))
+  def position(wiring: Wiring, anchors: Map[Int, Point], light: Int): String =
+    val grid = layout(wiring)
     val place = orientations
       .map(orient => (light: Int) => anchors(1) + orient(grid(light) - grid(1)))
       .find(place => anchors.forall((light, p) => place(light) == p))
       .get
-    place(2026).mkString
+    place(light).mkString
+
+  def partTwo(): String =
+    position(wiring, Map(1 -> Point(47, 30), 2 -> Point(29, 59), 3 -> Point(56, 35)), 2026)
