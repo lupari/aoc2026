@@ -10,8 +10,8 @@ object Day11:
     def atLeast(y: Long): Span     = Span(lo max y, hi)
   object Span:
     val empty: Span = Span(1, 0)
-    // Far beyond any value the program can produce, yet safe from Long overflow
-    val everything: Span = Span(-4_000_000_000_000_000_000L, 4_000_000_000_000_000_000L)
+    // Far beyond any value the program can produce, yet safe from Long overflow.
+    val everything: Span = Span(-4e18.toLong, 4e18.toLong)
 
   enum Op:
     case Add(x: Long)

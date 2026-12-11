@@ -27,4 +27,4 @@ object Day08:
     (0 until p.length).map(k => letterAt(p.start - 1 + k)).mkString
 
   def partOne(): String = password(params)
-  def partTwo(): String = password(params.copy(start = params.start + 100000000000000L))
+  def partTwo(): String = password(params.copy(start = params.start + 1e14.toLong))
