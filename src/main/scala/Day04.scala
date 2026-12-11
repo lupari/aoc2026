@@ -1,15 +1,24 @@
 import lib.Input
 
+import scala.collection.mutable
+
 object Day04:
 
   val barcodes: List[String] = Input("day04.txt").asList
 
-  def fitsPeriod(code: String, p: Int): Boolean =
-    val known = code.indices.collect { case i if code(i) != '?' => i % p -> code(i) }.toSet
-    known.size == known.map(_._1).size
+  // Positions and characters of the code, leaving out the unknown ones
+  def known(code: String): List[(Int, Char)] =
+    code.zipWithIndex.collect { case (c, i) if c != '?' => i -> c }.toList
+
+  // Whether all known characters at the same position within the period agree. A wrong period
+  // usually clashes within a few hundred characters, so stopping at the first clash saves most work.
+  def fitsPeriod(known: List[(Int, Char)], p: Int): Boolean =
+    val seen = mutable.Map.empty[Int, Char]
+    known.forall((i, c) => seen.getOrElseUpdate(i % p, c) == c)
 
   def minInstructions(code: String): Int =
-    Iterator.from(1).find(fitsPeriod(code, _)).get
+    val chars = known(code)
+    Iterator.from(1).find(fitsPeriod(chars, _)).get
 
   def partOne(): Int = barcodes.map(minInstructions).sum
   def partTwo(): Int = minInstructions(barcodes.mkString)

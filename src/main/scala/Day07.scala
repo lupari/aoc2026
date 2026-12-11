@@ -32,7 +32,7 @@ object Day07:
     val ys = solve(rules.map(equation(_.y)))
     xs.keySet.intersect(ys.keySet).map(name => name -> Point(xs(name).toInt, ys(name).toInt)).toMap
 
-  val positions: Map[String, Point] = locate(parseRules(Input("day07.txt").asList))
+  val rules: List[Rule] = parseRules(Input("day07.txt").asList)
 
-  def partOne(): String = positions("SHOVEL").mkString
-  def partTwo(): String = positions("X").mkString
+  def partOne(): String = locate(rules)("SHOVEL").mkString
+  def partTwo(): String = locate(rules)("X").mkString

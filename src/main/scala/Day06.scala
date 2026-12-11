@@ -25,8 +25,7 @@ object Day06:
       light -> Point(x, fromOrigin(light) - x)
     }.toMap
 
-  val grid: Map[Int, Point] = layout(parseWiring(Input("day06.txt").asList))
-  val side: Int             = grid.values.map(_.x).max
+  val wiring: Wiring = parseWiring(Input("day06.txt").asList)
 
   val orientations: List[Point => Point] =
     for
@@ -35,10 +34,13 @@ object Day06:
     yield p => flip(p).rotate(deg)
 
   def partOne(): Int =
+    val grid = layout(wiring)
+    val side = grid.values.map(_.x).max
     grid.collectFirst { case (light, p) if p == Point(side / 2, side / 2) => light }.get
 
   // Orient the grid around light 1 so that lights 1, 2 and 3 land on their anchors
   def partTwo(): String =
+    val grid    = layout(wiring)
     val anchors = Map(1 -> Point(47, 30), 2 -> Point(29, 59), 3 -> Point(56, 35))
     val place = orientations
       .map(orient => (light: Int) => anchors(1) + orient(grid(light) - grid(1)))
