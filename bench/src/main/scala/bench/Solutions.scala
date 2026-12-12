@@ -27,9 +27,10 @@ class Solutions:
   def setup(): Unit =
     val dayClass  = Class.forName(s"Day$day$$")
     val dayObject = dayClass.getField("MODULE$").get(null)
-    solutions = List("partOne", "partTwo").map { part =>
-      val method = dayClass.getMethod(part)
-      part -> (() => method.invoke(dayObject))
+    // A day may have only one part; sbt benchmark asks for partTwo only from days that have one
+    solutions = dayClass.getMethods.toList.collect {
+      case method if Set("partOne", "partTwo")(method.getName) =>
+        method.getName -> (() => method.invoke(dayObject))
     }.toMap
 
   // Returning the result hands it to JMH, so the JIT cannot skip the work

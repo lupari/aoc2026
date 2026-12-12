@@ -8,7 +8,7 @@ ThisBuild / resolvers += "jitpack" at "https://jitpack.io"
 
 ThisBuild / scalacOptions += "-deprecation"
 
-libraryDependencies += "com.github.lupari" % "aoc-lib" % "2.0.0"
+libraryDependencies += "com.github.lupari" % "aoc-lib" % "3.0.0"
 
 libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.19" % "test"
 
@@ -26,7 +26,15 @@ lazy val benchmark = inputKey[Unit]("Runs the JMH benchmarks for the given days,
 benchmark := Def.inputTaskDyn {
   val args                 = Def.spaceDelimited("[day...] [JMH options]").parsed
   val (chosen, jmhOptions) = args.span(_.forall(_.isDigit))
-  val allDays = ((Compile / scalaSource).value * "Day*.scala").get().map(_.base.stripPrefix("Day")).sorted
-  val days    = if (chosen.isEmpty) allDays else chosen.map(day => f"${day.toInt}%02d")
-  (bench / Jmh / run).toTask(s" -p day=${days.mkString(",")} ${jmhOptions.mkString(" ")}")
+  val sources              = (Compile / scalaSource).value
+  val allDays              = (sources * "Day*.scala").get().map(_.base.stripPrefix("Day")).sorted
+  val days                 = if (chosen.isEmpty) allDays else chosen.map(day => f"${day.toInt}%02d")
+  // Not every day has a second part, so partTwo runs only for those that do
+  val twoPartDays = days.filter(day => IO.read(sources / s"Day$day.scala").contains("def partTwo"))
+  def jmh(part: String, days: Seq[String]) =
+    (bench / Jmh / run).toTask(
+      s" Solutions.$part -p day=${days.mkString(",")} ${jmhOptions.mkString(" ")}"
+    )
+  if (twoPartDays.isEmpty) jmh("partOne", days)
+  else Def.sequential(jmh("partOne", days), jmh("partTwo", twoPartDays))
 }.evaluated
