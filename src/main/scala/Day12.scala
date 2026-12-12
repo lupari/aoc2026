@@ -1,4 +1,4 @@
-import aoclib.Graphs.{bfs, dijkstra}
+import aoclib.Graphs.dijkstra
 import aoclib.GridExtensions.*
 import aoclib.Input
 import aoclib.Points.Point
@@ -20,106 +20,74 @@ object Day12:
 
   val schematic: Map[Char, Room] = parse(Input("day12.txt").asString)
 
+  // A room or a block of rooms has one door in the middle of each side. For a block that holds
+  // because, in the input, only the middle room on each edge of a template opens outwards.
   enum Side(val direction: Point):
-    case Left extends Side(Point.west)
-    case Right extends Side(Point.east)
-    case Top extends Side(Point.north)
-    case Bottom extends Side(Point.south)
+    case North extends Side(Point.north)
+    case East extends Side(Point.east)
+    case South extends Side(Point.south)
+    case West extends Side(Point.west)
 
     def opposite: Side =
       this match
-        case Left   => Right
-        case Right  => Left
-        case Top    => Bottom
-        case Bottom => Top
+        case North => South
+        case East  => West
+        case South => North
+        case West  => East
 
-    // Position along this side
-    def along(p: Point): Long =
-      this match
-        case Left | Right => p.y
-        case Top | Bottom => p.x
+    // The door on this side of a square of the given width
+    def door(width: Int): Point = this match
+      case North => Point(width / 2, 0)
+      case East  => Point(width - 1, width / 2)
+      case South => Point(width / 2, width - 1)
+      case West  => Point(0, width / 2)
 
-    // The cells of this side of a square of the given size, in order
-    def cells(size: Int): Seq[Point] = (0 until size).map { i =>
-      this match
-        case Left   => Point(0, i)
-        case Right  => Point(size - 1, i)
-        case Top    => Point(i, 0)
-        case Bottom => Point(i, size - 1)
-    }
+  // Steps from the door on one side to the door on another; doors that can't reach each other
+  // are left out.
+  type Block = Map[(Side, Side), Long]
 
-  // A doorway on the outer wall of a block, `offset` cells along its side
-  case class Port(side: Side, offset: Long)
+  def width(grid: Grid[Char]): Int = grid.keys.map(_.x).max + 1
 
-  // A square of cells seen from the outside: how far apart its doorways are, walking inside it.
-  // Only doorways leading to another doorway are kept; any other is a dead end. That keeps a
-  // block small however large it is, since few paths run all the way across one.
-  case class Block(size: Long, links: Map[Port, Map[Port, Long]])
+  // Distances between the doors. A distance is the same both ways, so each pair needs only one
+  // search, and the last door's distances all come from the searches before it.
+  def doorDistances[A](door: Side => A)(next: A => Iterable[(A, Long)]): Block =
+    val distances =
+      for
+        from <- Side.values.toList.init
+        (steps, _) = dijkstra(door(from))(next)(_ => false)
+        to       <- Side.values.toList if to.ordinal > from.ordinal
+        distance <- steps.get(door(to)).toList
+        pair     <- List((from, to) -> distance, (to, from) -> distance)
+      yield pair
+    distances.toMap
 
   // A single room deployed in mundane mode
   def mundane(layout: Grid[Char]): Block =
-    val size = math.sqrt(layout.size.toDouble).toInt
-    val doors =
-      for
-        side <- Side.values.toList
-        cell <- side.cells(size) if layout(cell) == '.'
-      yield cell -> Port(side, side.along(cell))
-    val links = doors.map { (cell, port) =>
-      val distance = bfs.traverse(cell)(_.neighbors.filter(p => layout.get(p).contains('.')))
-      port -> doors.collect {
-        case (other, to) if other != cell && distance.contains(other) =>
-          to -> distance(other).toLong
-      }.toMap
-    }
-    Block(size, links.toMap.filter(_._2.nonEmpty))
+    def next(p: Point) = p.neighbors.filter(layout.get(_).contains('.')).map(_ -> 1L)
+    doorDistances(_.door(width(layout)))(next)
 
-  // A room deployed in recursive mode: its template filled with the given blocks, seen as one
-  // block. A walk inside it goes between doorways of the blocks in it, through a block along its
-  // links or across one step into the neighboring block.
+  // A room deployed in recursive mode: its template filled with the given blocks. A walk goes from
+  // door to door, through a block or one step across into the neighboring block.
   def recursive(template: Grid[Char], blocks: Map[Char, Block]): Block =
-    case class Doorway(cell: Point, port: Port)
-    def blockAt(cell: Point): Option[Block] = template.get(cell).map(blocks)
-
-    def next(d: Doorway): Set[(Doorway, Long)] =
-      val through =
-        blockAt(d.cell).toSet.flatMap(_.links(d.port)).map((p, w) => Doorway(d.cell, p) -> w)
-      val neighbor = d.cell + d.port.side.direction
-      val facing   = Port(d.port.side.opposite, d.port.offset)
-      val across =
-        blockAt(neighbor).filter(_.links.contains(facing)).map(_ => Doorway(neighbor, facing) -> 1L)
+    case class Door(cell: Point, side: Side)
+    def next(d: Door): Iterable[(Door, Long)] =
+      val block    = blocks(template(d.cell))
+      val through  = Side.values.flatMap(to => block.get(d.side -> to).map(Door(d.cell, to) -> _))
+      val neighbor = d.cell + d.side.direction
+      val across   = Option.when(template.contains(neighbor))(Door(neighbor, d.side.opposite) -> 1L)
       through ++ across
-
-    val inner = blockAt(Point.zero).get.size
-    // Doorways on the outer wall, by the port they are on the whole block
-    val outer: Map[Doorway, Port] = template.keys.toList.flatMap { cell =>
-      blockAt(cell).toList.flatMap(_.links.keys).collect {
-        case port if !template.contains(cell + port.side.direction) =>
-          Doorway(cell, port) -> port.copy(offset = port.side.along(cell) * inner + port.offset)
-      }
-    }.toMap
-    val links = outer.map { (start, port) =>
-      val (distance, _) = dijkstra(start)(next)(_ => false)
-      port -> outer.collect {
-        case (end, to) if end != start && distance.contains(end) =>
-          to -> distance(end)
-      }
-    }
-    Block(inner * math.sqrt(template.size.toDouble).toLong, links.filter(_._2.nonEmpty))
+    doorDistances(side => Door(side.door(width(template)), side))(next)
 
   // Every room as a block after the given number of recursive expansions
   def expanded(schematic: Map[Char, Room], expansions: Int): Map[Char, Block] =
     val mundaneRooms = schematic.view.mapValues(room => mundane(room.layout)).toMap
-    (0 to expansions).foldLeft(mundaneRooms) { (blocks, _) =>
+    (1 to expansions).foldLeft(mundaneRooms) { (blocks, _) =>
       schematic.view.mapValues(room => recursive(room.template, blocks)).toMap
     }
 
+  // The workshop is T deployed recursively, filled with every room after the expansions
   def fewestSteps(schematic: Map[Char, Room], expansions: Int): Long =
-    val workshop = expanded(schematic, expansions)('T')
-    val crossings =
-      for
-        (from, ends) <- workshop.links if from.side == Side.Left
-        (to, steps)  <- ends if to.side == Side.Right
-      yield steps
-    crossings.min
+    val workshop = recursive(schematic('T').template, expanded(schematic, expansions))
+    workshop(Side.West -> Side.East)
 
   def partOne(): Long = fewestSteps(schematic, 8)
