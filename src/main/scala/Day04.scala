@@ -10,8 +10,7 @@ object Day04:
   def known(code: String): List[(Int, Char)] =
     code.zipWithIndex.collect { case (c, i) if c != '?' => i -> c }.toList
 
-  // Whether all known characters at the same position within the period agree. A wrong period
-  // usually clashes within a few hundred characters, so stopping at the first clash saves most work.
+  // Whether all known characters at the same position within the period agree
   def fitsPeriod(known: List[(Int, Char)], p: Int): Boolean =
     val seen = mutable.Map.empty[Int, Char]
     known.forall((i, c) => seen.getOrElseUpdate(i % p, c) == c)
