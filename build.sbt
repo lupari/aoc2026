@@ -14,7 +14,7 @@ libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.19" % "test"
 
 lazy val root = project.in(file("."))
 
-// JMH benchmarks for one day: sbt "bench/Jmh/run -p day=11"
+// JMH benchmarks for given parts, as day.part: sbt "bench/Jmh/run -p part=11.1,11.2"
 lazy val bench = project
   .dependsOn(root)
   .enablePlugins(JmhPlugin)
@@ -29,12 +29,11 @@ benchmark := Def.inputTaskDyn {
   val sources              = (Compile / scalaSource).value
   val allDays              = (sources * "Day*.scala").get().map(_.base.stripPrefix("Day")).sorted
   val days                 = if (chosen.isEmpty) allDays else chosen.map(day => f"${day.toInt}%02d")
-  // Not every day has a second part, so partTwo runs only for those that do
-  val twoPartDays = days.filter(day => IO.read(sources / s"Day$day.scala").contains("def partTwo"))
-  def jmh(part: String, days: Seq[String]) =
-    (bench / Jmh / run).toTask(
-      s" Solutions.$part -p day=${days.mkString(",")} ${jmhOptions.mkString(" ")}"
-    )
-  if (twoPartDays.isEmpty) jmh("partOne", days)
-  else Def.sequential(jmh("partOne", days), jmh("partTwo", twoPartDays))
+  // Every part the days have, as day.part: 11.1 for Day11.partOne. Not every day has a second part.
+  val parts = for {
+    day         <- days
+    (method, n) <- Seq("partOne" -> 1, "partTwo" -> 2)
+    if IO.read(sources / s"Day$day.scala").contains(s"def $method")
+  } yield s"$day.$n"
+  (bench / Jmh / run).toTask(s" -p part=${parts.mkString(",")} ${jmhOptions.mkString(" ")}")
 }.evaluated

@@ -17,22 +17,23 @@ import org.openjdk.jmh.annotations.*
 @Measurement(iterations = 5, time = 1)
 class Solutions:
 
-  // No defaults: the days come from the command line, which "sbt benchmark" fills in
+  // The solution to time, as day.part: 11.2 is Day11.partTwo(). No defaults: the parts come from
+  // the command line, which "sbt benchmark" fills in with every part the chosen days have.
   @Param(Array())
-  var day: String = scala.compiletime.uninitialized
+  var part: String = scala.compiletime.uninitialized
 
-  private var solutions: Map[String, () => Any] = scala.compiletime.uninitialized
+  private var solve: () => Any = scala.compiletime.uninitialized
 
   @Setup
   def setup(): Unit =
+    val (day, method) = part match
+      case s"$day.1" => (day, "partOne")
+      case s"$day.2" => (day, "partTwo")
+      case _         => throw IllegalArgumentException(s"Expected day.part, such as 11.2: $part")
     val dayClass  = Class.forName(s"Day$day$$")
     val dayObject = dayClass.getField("MODULE$").get(null)
-    // A day may have only one part; sbt benchmark asks for partTwo only from days that have one
-    solutions = dayClass.getMethods.toList.collect {
-      case method if Set("partOne", "partTwo")(method.getName) =>
-        method.getName -> (() => method.invoke(dayObject))
-    }.toMap
+    val solution  = dayClass.getMethod(method)
+    solve = () => solution.invoke(dayObject)
 
   // Returning the result hands it to JMH, so the JIT cannot skip the work
-  @Benchmark def partOne(): Any = solutions("partOne")()
-  @Benchmark def partTwo(): Any = solutions("partTwo")()
+  @Benchmark def solution(): Any = solve()
